@@ -14,7 +14,8 @@ const unitBounds={ranger:[[188,16,861,1274]],school:[[72,8,593,705],[852,8,493,7
 const realBrowser=typeof window.Image==='function';
 let assetsReady=!realBrowser,loadingArt=false;
 const artEntries=[];
-function registerArt(im,name,opt=true){artEntries.push({im,name,urls:opt?['assets/'+name+'.webp','assets/'+name+'.png']:['assets/'+name],ready:false})}
+let packedArt={};if(realBrowser){try{packedArt=JSON.parse($('artPack')?.textContent||'{}')}catch{}}
+function registerArt(im,name,opt=true){artEntries.push({im,name,urls:[...(packedArt[opt?name+'.webp':name]?[packedArt[opt?name+'.webp':name]]:[]),...(opt?['assets/'+name+'.webp','assets/'+name+'.png']:['assets/'+name])],ready:false})}
 for(const [k,im] of Object.entries(images))registerArt(im,k);
 for(const [k,im] of Object.entries(scenery))registerArt(im,k);
 for(const [k,im] of Object.entries(unitImages))registerArt(im,k==='prague'?'prague-v4-ref':k);
@@ -22,12 +23,12 @@ for(const name of ['ranger-emblem.jpg','ranger-photo.jpg','prague-photo.webp'])r
 function allArtValid(){return artEntries.every(e=>e.ready&&e.im.complete&&e.im.naturalWidth>0)}
 function loadArtCandidate(im,url){return new Promise((resolve,reject)=>{
  let done=false;const finish=(ok)=>{if(done)return;done=true;clearTimeout(timer);im.onload=im.onerror=null;ok?resolve():reject(Error(url))};
- const timer=setTimeout(()=>finish(false),18000);
- im.onerror=()=>finish(false);im.onload=async()=>{try{if(im.decode)await im.decode();finish(im.naturalWidth>0)}catch{finish(false)}};
+ const timer=setTimeout(()=>finish(false),60000);
+ im.onerror=()=>finish(false);im.onload=()=>finish(im.naturalWidth>0);
  im.src=url;
 })}
 async function loadArtEntry(e,retry){if(e.ready&&e.im.complete&&e.im.naturalWidth>0)return;e.ready=false;
- for(const url of e.urls){try{await loadArtCandidate(e.im,url+(retry?'?retry='+Date.now():''));e.ready=true;return}catch{}}
+ for(const url of e.urls){try{await loadArtCandidate(e.im,url+(retry&&!url.startsWith('data:')?'?retry='+Date.now():''));e.ready=true;return}catch{}}
  throw Error(e.name)
 }
 function loadingProgress(){const n=artEntries.filter(e=>e.ready).length,total=artEntries.length;
@@ -36,11 +37,11 @@ async function loadGameArt(retry=false){if(!realBrowser||loadingArt)return;loadi
  $('loading').hidden=false;canvas.hidden=true;$('home').hidden=true;$('menu').hidden=true;$('hud').hidden=true;$('result').hidden=true;$('introScreen').hidden=true;
  $('loadingRetry').hidden=true;$('loadingStatus').textContent='\u6b63\u5728\u52a0\u8f7d\u6e38\u620f\u7d20\u6750';$('loadingHint').textContent='\u56fe\u7247\u52a0\u8f7d\u5b8c\u6210\u540e\u81ea\u52a8\u8fdb\u5165';loadingProgress();
  const slow=setTimeout(()=>{$('loadingHint').textContent='\u7f51\u7edc\u8f83\u6162\uff0c\u6b63\u5728\u7ee7\u7eed\u52a0\u8f7d\u2026'},8000);
- await Promise.allSettled(artEntries.map(e=>loadArtEntry(e,retry).finally(loadingProgress)));clearTimeout(slow);loadingArt=false;
+ let cursor=0;async function worker(){while(cursor<artEntries.length){const e=artEntries[cursor++];try{await loadArtEntry(e,retry)}catch{}loadingProgress()}} await Promise.all(Array.from({length:3},worker));clearTimeout(slow);loadingArt=false;
  if(!allArtValid()){const n=artEntries.filter(e=>!e.ready||!e.im.naturalWidth).length;
  $('loadingStatus').textContent='\u7d20\u6750\u52a0\u8f7d\u5931\u8d25';$('loadingHint').textContent=n+' \u9879\u7d20\u6750\u672a\u52a0\u8f7d\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u91cd\u8bd5';$('loadingRetry').hidden=false;return}
  assetsReady=true;mode='home';state=null;paintFactionCards();draw(ambient);
- $('game').style.setProperty('--loaded-landscape','url("'+scenery.background.src+'")');canvas.hidden=false;$('home').hidden=false;$('loading').hidden=true;
+ $('game').style.setProperty('--loaded-landscape','url("'+scenery.background.src+'")');for(const [name,key] of [['ranger-photo.jpg','--ranger-photo'],['prague-photo.webp','--prague-photo']]){const e=artEntries.find(x=>x.name===name);$('game').style.setProperty(key,'url("'+e.im.src+'")')}const emblem=document.querySelector('.faction-emblem');if(emblem)emblem.src=artEntries.find(x=>x.name==='ranger-emblem.jpg').im.src;canvas.hidden=false;$('home').hidden=false;$('loading').hidden=true;
  preloadSampleBytes();
 }
 const A10_SOUND_ONSET=4.2, A10_IMPACT_TIME=A10_SOUND_ONSET-.16, A10_AUDIO_END=6.9;
@@ -240,7 +241,7 @@ function draw(t){if(!assetsReady)return;if(realBrowser&&!allArtValid()){stopMedi
 function loop(now){let dt=Math.min(.045,(now-last)/1000);last=now;if(mode!=='pause'&&mode!=='end')ambient+=dt;if(mode==='play')tick(dt);draw(ambient);requestAnimationFrame(loop)}
 function choose(i){selected=i;[...$('factions').children].forEach((b,j)=>{b.classList.toggle('selected',i===j);b.setAttribute('aria-pressed',i===j)})}
 const factionCards=[];function paintFactionCards(){if(!assetsReady)return;factionCards.forEach((c,i)=>{c.clearRect(0,0,300,98);[76,150,224].forEach((x,j)=>soldier(c,x,94,i,j===0?-1:1,j*2,j))})}
-factions.forEach((f,i)=>{let b=document.createElement('button');b.className='faction';b.setAttribute('data-faction',i);b.innerHTML=(i===0?'<img class="faction-emblem" src="assets/ranger-emblem.jpg" alt="游骑兵标识">':'')+'<canvas width="300" height="98"></canvas><strong>'+f.name+'</strong>';b.onclick=()=>choose(i);$('factions').appendChild(b);factionCards.push(b.querySelector('canvas').getContext('2d'))});paintFactionCards();choose(0);
+factions.forEach((f,i)=>{let b=document.createElement('button');b.className='faction';b.setAttribute('data-faction',i);b.innerHTML=(i===0?'<img class="faction-emblem"  alt="游骑兵标识">':'')+'<canvas width="300" height="98"></canvas><strong>'+f.name+'</strong>';b.onclick=()=>choose(i);$('factions').appendChild(b);factionCards.push(b.querySelector('canvas').getContext('2d'))});paintFactionCards();choose(0);
 function showFactions(){if(!assetsReady)return;if(mode==='intro'){$('introVideo').pause();$('introScreen').hidden=true}mode='menu';state=null;$('home').hidden=true;$('hud').hidden=true;$('result').hidden=true;$('menu').hidden=false;}
 function showHome(){if(!assetsReady)return;if(mode==='intro')$('introVideo').pause();mode='home';state=null;$('introScreen').hidden=true;$('menu').hidden=true;$('result').hidden=true;$('hud').hidden=true;$('home').hidden=false;}
 function startIntro(){if(!assetsReady)return;audioReady();mode='intro';$('home').hidden=true;$('menu').hidden=true;$('introScreen').hidden=false;let v=$('introVideo');v.currentTime=0;v.muted=muted;v.play().catch(()=>{if(mode==='intro')showFactions()});}
