@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>圣诞保卫战 · Christmas Guard</title><meta name="theme-color" content="#0a1426"><meta name="description" content="圣诞保卫战：选择护卫队，守护圣诞老人的雪橇。"><link rel="stylesheet" href="style.css?v=12"></head>
+<body>
+<main id="game">
+<canvas id="scene" width="1280" height="720" aria-label="雪地护送战场"></canvas>
+<div id="hud" hidden>
+<header><div class="logo">CHRISTMAS <b>GUARD</b></div><div class="route"><div class="routeLabel"><span id="wave">第 1 波 / 6</span><span id="progressText">配送进度 0%</span></div><div class="bar"><i id="progress"></i></div></div><div class="topActions"><button id="mute" title="音效">♫</button><button id="pause" title="暂停">Ⅱ</button></div></header>
+<div class="status"><div class="health"><small>雪橇耐久</small><strong id="hpText">100 / 100</strong><div class="bar hp"><i id="hp"></i></div></div><div class="money"><small>金币</small><strong id="coins">◈ 100</strong></div></div>
+<div id="skillbar"></div>
+<div id="toast" role="status"></div>
+<footer><div class="squad"><small>护卫小队</small><b id="squadName">USA第75游骑兵团</b><span id="level">等级 1 · 3 名护卫</span></div><button id="repair">修理雪橇 <b>◈ 65</b></button><button id="upgrade">升级小队 <b id="upgradeCost">◈ 90</b></button><div class="stats"><small>消灭僵尸</small><strong id="kills">0</strong></div></footer>
+</div>
+<section id="home" class="overlay home"><div class="homeContent"><h1>圣诞<span>保卫战</span></h1><button id="playIntro" class="primary">开始游戏 <span>→</span></button></div></section><section id="introScreen" hidden><video id="introVideo" src="assets/intro.webm" playsinline preload="metadata"></video><button id="skipIntro" class="skipIntro">跳过剧情 →</button></section><section id="menu" class="overlay" hidden><button id="backHome" class="backHome">← 返回</button><div class="menuInner"><h1 class="factionHeading">选择护航队</h1><div id="factions" class="factions"></div><button class="primary" id="start">开始护送 <span>→</span></button></div></section>
+<section id="result" class="overlay" hidden><div class="resultInner"><h2 id="resultTitle"></h2><p id="resultDetail"></p><button class="primary" id="again">返回阵营选择 →</button><button id="resume" class="secondary" hidden>继续护送</button></div></section>
+</main><script src="game.js?v=13"></script>
+</body></html>
